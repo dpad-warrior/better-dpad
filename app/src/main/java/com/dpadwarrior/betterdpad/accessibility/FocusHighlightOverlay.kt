@@ -73,6 +73,11 @@ class FocusHighlightOverlay(context: Context) {
         gravity = Gravity.TOP or Gravity.START
         x = bounds.left
         y = bounds.top
+        // bounds comes from getBoundsInScreen(), which includes the cutout area. Without this,
+        // the window avoids the cutout on devices that have one, shifting it relative to bounds.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
     }
 }
 

@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -61,6 +62,12 @@ class QuickJumpOverlay(context: Context) {
         PixelFormat.TRANSLUCENT
     ).apply {
         gravity = Gravity.TOP or Gravity.START
+        // Target bounds come from getBoundsInScreen(), which includes the cutout area. Without
+        // this, the window avoids the cutout on devices that have one, shifting this overlay's
+        // content down relative to those bounds and misaligning every badge below the cutout.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
     }
 }
 

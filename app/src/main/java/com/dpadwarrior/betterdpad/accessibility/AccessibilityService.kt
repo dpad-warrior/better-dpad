@@ -85,6 +85,15 @@ class BetterDpadAccessibilityService : AccessibilityService() {
     private var quickJumpTargets: List<QuickJumpTarget>? = null
     private var quickJumpPageIndex: Int = 0
     private var activeHintAction: HintAction = HintAction.FOCUS
+
+    // Set whenever a key DOWN ends the Quick Jump session (back/toggle cancel, or a hint jump -
+    // all of which null out quickJumpTargets). The matching key UP must be swallowed too: the
+    // "quickJumpTargets != null" guard below only matches while the session is still active, but
+    // PhoneWindow fires an app's own Back handling on key UP, not DOWN, so without this the UP
+    // half of the same physical press falls through to super.onKeyEvent() and reaches the
+    // foreground app - e.g. actually navigating it back, right after we've already cancelled the
+    // hint overlay for that same press.
+    private var quickJumpKeyUpToSwallow: Int? = null
     private val quickJumpHintStyle = AtomicReference(QuickJumpHintStyle.NUMBERS)
 
     // Letters give 26 hints per page (A-Z) instead of 10 (0-9) - handy on QWERTY hardware
@@ -207,6 +216,17 @@ class BetterDpadAccessibilityService : AccessibilityService() {
             // paging, cancel) until it jumps or is cancelled/toggled off again.
             if (quickJumpTargets != null) {
                 handleQuickJumpKeyEvent(event)
+                if (quickJumpTargets == null && event.action == KeyEvent.ACTION_DOWN) {
+                    // This DOWN just ended the session (back/toggle cancel, or a hint jump) -
+                    // swallow the matching UP too, see quickJumpKeyUpToSwallow's kdoc.
+                    quickJumpKeyUpToSwallow = event.keyCode
+                }
+                rootNode.recycle()
+                return true
+            }
+
+            if (event.action == KeyEvent.ACTION_UP && event.keyCode == quickJumpKeyUpToSwallow) {
+                quickJumpKeyUpToSwallow = null
                 rootNode.recycle()
                 return true
             }
